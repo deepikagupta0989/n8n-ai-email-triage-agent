@@ -1,0 +1,368 @@
+{
+  "id": "pIIypheOKwEZM8jJ",
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "id": "72be0c10-e774-47a1-bbc2-cdf572c5cbef",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VWaZuAdGdO6a7gIb",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.Subject }}{{ $json.From }}{{ $json.snippet }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "Interview",
+              "description": "Invitation or scheduling message for a phone screen, technical round, or HR interview, including reschedules."
+            },
+            {
+              "category": "Application Received",
+              "description": "Automated confirmation that a job application was submitted. No decision yet"
+            },
+            {
+              "category": "Recruiter Outreach",
+              "description": "A recruiter or company contacts the candidate directly about a new job opportunity or asks whether they are interested."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f0974223-2145-43ff-be10-f084d5b08cd8",
+      "name": "Text Classifier",
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "675240af-723c-4879-ade1-311e19cece02",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        304,
+        352
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You write replies for a job seeker named Deepika. An interview invitation has arrived. Write a short, polite reply in under 80 words. Thank them for the invitation, confirm my interest and availability for the proposed date and time, and ask for the interview format, meeting link or location, and who I will be meeting. If no time is given, ask for available slots. Plain text only. Do not invent facts or dates. End with \"Best regards, Deepika\". Return only the email body.",
+              "role": "model"
+            },
+            {
+              "content": "=Subject: {{ $('Gmail Trigger').item.json.Subject }}\nFrom: {{ $('Gmail Trigger').item.json.From }}\nEmail: {{ $('Gmail Trigger').item.json.snippet }}"
+            }
+          ]
+        },
+        "simplify": false,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        576,
+        -16
+      ],
+      "id": "36396daa-d030-4105-8ce1-e2d194ff117c",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You write replies for a job seeker named Deepika. A recruiter has contacted me about a job opportunity. Write a short, polite reply in under 100 words. Thank them for reaching out, show interest, and ask for the job description, location or remote option, salary range, and interview process. Ask for a suitable time to talk. Plain text only. Do not invent facts about my experience or salary. End with \"Best regards, Deepika\". Return only the email body.",
+              "role": "model"
+            },
+            {
+              "content": "=Subject: {{ $('Gmail Trigger').item.json.Subject }}\nFrom: {{ $('Gmail Trigger').item.json.From }}\nEmail: {{ $('Gmail Trigger').item.json.snippet }}"
+            }
+          ]
+        },
+        "simplify": false,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        528,
+        288
+      ],
+      "id": "2dbcef8f-8999-4757-ab34-9b07ef6e51dd",
+      "name": "Message a model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $('Text Classifier').item.json.Subject }}",
+        "message": "={{ $json.candidates[0].content.parts[0].text }}",
+        "options": {
+          "replyTo": "={{ $('Text Classifier').item.json.From }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        928,
+        -16
+      ],
+      "id": "33d04519-8e45-4a2c-ab40-afb1ce081e70",
+      "name": "Create a draft",
+      "webhookId": "822f55f8-62c5-46fe-bdd4-0aeb1b501c34",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VWaZuAdGdO6a7gIb",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $('Text Classifier').item.json.Subject }}",
+        "message": "={{ $json.candidates[0].content.parts[0].text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        288
+      ],
+      "id": "7a180a6a-23fd-4199-843f-39d9d6e19c64",
+      "name": "Create a draft1",
+      "webhookId": "d2b3a25d-1443-40a4-b716-a60d5a0be8da",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VWaZuAdGdO6a7gIb",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You write replies for a job seeker named Deepika. An application confirmation email has arrived. Write a brief, polite acknowledgement in under 60 words. Thank them for confirming my application, say I look forward to hearing about the next steps, and offer to share more details if needed. Plain text only. Do not invent facts. End with \"Best regards, Deepika\". Return only the email body.",
+              "role": "model"
+            },
+            {
+              "content": "=Subject: {{ $('Gmail Trigger').item.json.Subject }}\nFrom: {{ $('Gmail Trigger').item.json.From }}\nEmail: {{ $('Gmail Trigger').item.json.snippet }}"
+            }
+          ]
+        },
+        "simplify": false,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        128
+      ],
+      "id": "62a33549-f55a-4d90-8636-826f21734ffc",
+      "name": "Message a model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $('Gmail Trigger').item.json.Subject }}",
+        "message": "={{ $json.candidates[0].content.parts[0].text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1056,
+        160
+      ],
+      "id": "491c344e-7a03-414a-a273-7ff161728b44",
+      "name": "Create a draft2",
+      "webhookId": "b55acd16-53f1-4c44-8fe0-bb657008628d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VWaZuAdGdO6a7gIb",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        []
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model2": {
+      "main": [
+        [
+          {
+            "node": "Create a draft1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Create a draft2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "engineType": "v1"
+  },
+  "tags": [],
+  "versionId": "e218a922-09de-446a-a020-e065e336007e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8046e321f40c99db35512f7e6c7c16a4b37f5d26016bd4527e1a408b8d7072ec"
+  },
+  "nodeGroups": []
+}
